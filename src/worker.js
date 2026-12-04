@@ -146,6 +146,7 @@ export class Game extends DurableObject {
       const ip = req.headers.get('cf-connecting-ip') || 'x';
       if (limited(ip + url.pathname, 120)) return json(429, { error: 'slow down' });
       const route = url.pathname.slice(5); let body = {};
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': 'https://studio.irahal.online', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'authorization, content-type' } });
       if (req.method === 'POST') { const t = await req.text(); if (t.length > 1e5) throw new Error('too big'); try { body = t ? JSON.parse(t) : {}; } catch { throw new Error('bad json'); } }
       if (route === 'health') return json(200, { ok: true, playMoneyOnly: true });
       if (route === 'register') {
@@ -163,6 +164,12 @@ export class Game extends DurableObject {
         const id = u ? u.id : createUser({ studio_id: String(c.sub), name: String(c.name || 'player').slice(0, 30) });
         if (req.method === 'GET') return new Response(null, { status: 302, headers: { Location: '/', 'Set-Cookie': sessionCookie(id) } });
         headers.append('Set-Cookie', sessionCookie(id)); return json(200, pub(getUser(id))); }
+      if (route === 'chips') { // read-only balance for the studio wallet page; studio-signed RS256 token, same as SSO. No conversion, chips stay play money.
+        headers.append('access-control-allow-origin', 'https://studio.irahal.online');
+        const tok = String(url.searchParams.get('token') || body.token || (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''));
+        let c; try { c = await verifyStudioJwt(tok); } catch (e) { return json(401, { error: e.message }); }
+        const w = db.prepare('SELECT * FROM users WHERE studio_id=?').get(String(c.sub));
+        return json(200, w ? { ok: true, exists: true, name: w.name, chips: w.chips } : { ok: true, exists: false, name: String(c.name || 'player'), chips: null }); }
       if (route === 'logout') { headers.append('Set-Cookie', 'sid=; Path=/; Max-Age=0'); return json(200, {}); }
       const uid = readSession(cookie(req).sid); const u = uid && getUser(uid);
       if (route === 'me') return u ? json(200, pub(u)) : json(401, { error: 'not logged in' });
