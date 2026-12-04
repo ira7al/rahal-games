@@ -3,7 +3,7 @@ header{display:flex;gap:10px;align-items:center;padding:12px 16px;background:#17
 .tag{font-size:12px;background:#2e7d32;padding:2px 8px;border-radius:9px}main{max-width:640px;margin:0 auto;padding:14px}
 .card{background:#171b30;border-radius:12px;padding:14px;margin:12px 0}input,select{width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #333a66;background:#0f1220;color:#fff}
 button,.btn{background:#5c6bc0;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:16px;cursor:pointer;display:inline-block;text-decoration:none}
-button.sm{padding:6px 10px;font-size:13px}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.err{color:#ff8a80}.mut{color:#9fa8da;font-size:14px}
+.who{color:#9fa8da;font-size:13px;font-weight:600}button.sm{padding:6px 10px;font-size:13px}a.sm{background:#232850;color:#fff;padding:6px 10px;font-size:13px;border-radius:8px;text-decoration:none}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.err{color:#ff8a80}.mut{color:#9fa8da;font-size:14px}
 #menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;position:sticky;top:0;background:#0f1220;padding:10px 0;z-index:5}
 #menu a{background:#232850;color:#fff;padding:10px 6px;border-radius:8px;text-decoration:none;font-size:13px;text-align:center;font-weight:700;border-bottom:3px solid var(--acc,#333a66)}
 .game,#arcade{--acc:#5c6bc0;border-top:3px solid var(--acc);background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 16%,#171b30),#171b30 55%)}
