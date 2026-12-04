@@ -2,7 +2,7 @@ const $ = s => document.querySelector(s);
 const api = async (p, b) => { const r = await fetch('/api/' + p, b === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
   const j = await r.json(); if (!r.ok) throw new Error(j.error || 'error'); return j; };
 let me;
-const show = u => { me = u; $('#bal').textContent = 'Chips: ' + u.chips.toLocaleString(); $('#daily').hidden = !u.dailyReady;
+const show = u => { me = u; $('#who').textContent = u.name || ''; $('#bal').textContent = 'Chips: ' + u.chips.toLocaleString(); $('#daily').hidden = !u.dailyReady;
   $('#fair').textContent = `Server seed hash: ${u.seedHash.slice(0, 20)}... | client seed: ${u.clientSeed} | nonce: ${u.nonce}`; };
 const hist = async () => { const h = await api('history'); $('#hist').innerHTML = h.map(x => `${x.game}: bet ${x.amount} → ${x.payout}`).join('<br>') || 'none yet'; };
 const out = (r, extra = '') => `<div class="res ${r.win ? 'win' : 'lose'}">${r.win ? 'Win +' + (r.payout) : 'Lose'} ${extra}</div>`;
@@ -47,6 +47,6 @@ const authGo = async (p, b) => { try { await api(p, b); boot(); } catch (e) { $(
 $('#login').onclick = () => authGo('login', { email: $('#em').value, password: $('#pw').value });
 $('#reg').onclick = () => authGo('register', { email: $('#em').value, password: $('#pw').value, name: $('#nm').value });
 $('#daily').onclick = async () => { show(await api('daily', {})); };
-$('#out').onclick = async () => { await api('logout', {}); location.reload(); };
+$('#out').onclick = async () => { await api('logout', {}); location.href = 'https://studio.irahal.online/'; };
 $('#rot').onclick = async () => { const r = await api('seed/rotate', {}); show(r); $('#rev').textContent = 'Previous server seed: ' + r.revealedSeed + '  (check: sha256 matches the hash shown before)'; };
 boot();
