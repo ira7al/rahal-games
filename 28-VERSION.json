@@ -1,0 +1,30 @@
+{
+  "version": "2026.12.07-fx11",
+  "build_hash": "1de4a03cf976",
+  "files": [
+    "_worker.js",
+    "assets.js",
+    "lib/catalog.js",
+    "lib/catalog.gen.js",
+    "lib/catalog.data.js",
+    "lib/core.js",
+    "lib/fx.js",
+    "lib/engines/cards.js",
+    "lib/engines/index.js",
+    "schema.sql",
+    "migrations/002_relax_identity.sql",
+    "seed/cutover.sql",
+    "wrangler.toml",
+    "MANIFEST.json",
+    "test/recompute.mjs",
+    "test/cutover-seed.mjs",
+    "test/eval-hand.mjs",
+    "test/holdem-ties.mjs",
+    "test/holdem-rtp.mjs",
+    "test/rtp-gate.mjs",
+    "test/play-all.mjs",
+    "test/contract.mjs",
+    "test/after-deploy.mjs"
+  ],
+  "notes": "gate: non-finite is now a property of the gate (design EV, measured rtp/se/band, stored-slice reassembly), and every priced tier is checked reachable across 333 games with the unmodelled engines listed by reason; bingo design enumerated exactly (0.93 true, was 0.964 sampled); keno no longer prices a tier above the pick count; hold'em always-call 10,000,000 rounds 0.955213 se 0.000273; chips answers exists:false with the token name echoed and chips null, matching live; play-all 500/500 games 0 play errors 0 money errors ledger PASS at 1200 rounds per game; contract 71/71; fx9 differs from fx8 only in test/play-all.mjs reporting (every unjudged game named with its reading); fx10 adds test/after-deploy.mjs, the post-deploy check that reads settlement from the ledger; _worker.js and assets.js unchanged again; fx11 differs from fx10 only in four client render lines (plinko and wheel paytable chips, legacy /classic dice and plinko result multipliers, all now two decimals) plus the rebuilt assets.js; _worker.js, every engine, every paytable and the catalogue are byte-identical, so the RTP gate was not re-run"
+}
