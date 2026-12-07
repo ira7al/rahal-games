@@ -649,3 +649,11 @@ export default {
 };
 
 export { postChips, CATALOG };
+
+// Retired Durable Object class kept declared so the namespace can be removed
+// by a migration instead of being dropped from the config (Cloudflare rejects a
+// silent removal). It is not used: all state lives in D1.
+export class Game {
+  constructor(state, env) { this.state = state; this.env = env; }
+  async fetch() { return new Response("retired", { status: 410 }); }
+}
