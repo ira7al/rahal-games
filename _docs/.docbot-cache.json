@@ -1,0 +1,1924 @@
+{
+  "entries": {
+    "11-schema.sql": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "raw_source",
+        "file_path": "11-schema.sql",
+        "functions": [],
+        "language": "SQL",
+        "overview": {
+          "key_responsibilities": [
+            "Define persistent storage for user accounts including authentication fields, chip balances, seed/nonce data and creation timestamps.",
+            "Maintain a ledger table that records every chip movement with delta, balance_after, reason, reference and timestamp.",
+            "Store session tokens and associate them with users and timestamps for session management.",
+            "Record individual bets with amount, payout, detail and timestamp to track wagering activity.",
+            "Record game rounds with state, amount, extra, timestamps and JSON-like fields for actions and nonces, and provide indexes to support user-scoped queries."
+          ],
+          "notable_patterns": [
+            "Schema is written for SQLite/D1 and uses IF NOT EXISTS guards for table/index creation.",
+            "Several columns supply DEFAULT values (e.g. chips, nonce, last_daily, extra, actions, nonces) to ensure initial state on insert.",
+            "Unique constraints coexist with nullable columns (email and studio_sub are UNIQUE but allow NULL), enabling multiple NULL entries.",
+            "Indexes focus on user-scoped queries (ledger, bets, rounds and sessions indexed by user_id and timestamps)."
+          ],
+          "summary": "This SQL file defines the schema for the Rahal Games application (targeting SQLite / D1). It creates tables to represent application users, sessions, a transactional ledger of chip movements, bets, and game rounds. The users table stores identity and account state (email, name, password hash, chip balance, seeds and nonces for provable randomness, timestamps and an optional studio SSO identifier). The ledger records every chip movement with a delta, result balance, reason and timestamp so that all changes to users.chips are auditable. Bets and rounds tables capture game-level activity, including amounts, payouts, timestamps and structured fields for actions/nonces.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 892,
+        "tokens_output": 444
+      },
+      "extraction_quality": "raw_source",
+      "generated_at": "2026-12-07T16:23:21Z",
+      "model": "gpt-5-mini",
+      "source_sha": "f3c4e9246f59c1c74e1f8aafa2161d69a9e4652c"
+    },
+    "_worker.js": {
+      "description": {
+        "classes": [
+          {
+            "base_classes": [
+              "Error"
+            ],
+            "is_abstract": false,
+            "is_dataclass": false,
+            "is_enum": false,
+            "is_protocol": false,
+            "is_pydantic_model": false,
+            "line_end": 25,
+            "line_start": 23,
+            "name": "HttpError",
+            "qualified_name": "HttpError",
+            "response": {
+              "purpose": "HttpError is a specialized Error subclass used to represent errors related to HTTP operations. It provides a distinct error type that can be constructed to signal HTTP-specific failure conditions.\n",
+              "responsibilities": [
+                "Act as a dedicated Error subtype for HTTP-related failures by extending the built-in Error class.",
+                "Provide a constructor to create and initialize HttpError instances.",
+                "Serve as a consistent error object that can be thrown and caught by code handling HTTP operations.",
+                "Differentiate HTTP errors from other error types to enable targeted error handling and reporting."
+              ],
+              "role_in_module": "Within _worker.js, HttpError supplies a tailored error type for the module's HTTP-related logic, allowing the file to create and propagate HTTP-specific exceptions in a uniform way."
+            }
+          }
+        ],
+        "extraction_quality": "structural",
+        "file_path": "_worker.js",
+        "functions": [
+          {
+            "class_name": "HttpError",
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": true,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 24,
+            "line_start": 24,
+            "name": "constructor",
+            "qualified_name": "HttpError.constructor",
+            "response": {
+              "parameters_summary": "status is the HTTP status code for the error, message is a descriptive string, and extra is optional additional information (such as metadata or details) attached to the error.",
+              "purpose": "Initializes a new HttpError instance with an HTTP status code, a human-readable message, and optional extra data. It sets up the error object so it represents an HTTP-related failure.\n",
+              "returns_summary": null
+            },
+            "signature": "def constructor(status, message, extra):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 26,
+            "line_start": 26,
+            "name": "bad",
+            "qualified_name": "bad",
+            "response": {
+              "parameters_summary": "msg is the error message to include; status is the numeric HTTP status code to use and defaults to 400.",
+              "purpose": "Constructs or produces an error result using the provided message and HTTP status code, defaulting the status to 400. It is intended to signal a bad request or similar failure condition.\n",
+              "returns_summary": "Returns a value representing the error result (containing the given message and status) to be used by the caller or sent as a response."
+            },
+            "signature": "def bad(msg, status=400):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 32,
+            "line_start": 28,
+            "name": "uid",
+            "qualified_name": "uid",
+            "response": {
+              "parameters_summary": "n is the optional length or size parameter for the generated identifier and defaults to 10 if not provided.",
+              "purpose": "Generate a unique identifier string, using an optional length parameter to control its size. The function provides a simple way to obtain a short uid when one is needed.\n",
+              "returns_summary": "Returns the generated unique identifier (typically a string) of the requested length."
+            },
+            "signature": "def uid(n=10):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 39,
+            "line_start": 34,
+            "name": "json",
+            "qualified_name": "json",
+            "response": {
+              "parameters_summary": "obj should be a value that can be JSON-serialized; status is the HTTP status code (default 200); headers is an object of additional response headers to include (default {}).",
+              "purpose": "Create an HTTP response whose body is the JSON serialization of the given object, using the provided status code and additional headers. It prepares a JSON-formatted response for use in a worker/HTTP context.\n",
+              "returns_summary": "Returns an HTTP Response-like object containing the JSON string body, the specified status, and merged headers (including appropriate content-type)."
+            },
+            "signature": "def json(obj, status=200, headers={}):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 48,
+            "line_start": 41,
+            "name": "cookieOf",
+            "qualified_name": "cookieOf",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Retrieve the value of a cookie with the given name from the provided request object. The function looks up the cookie named by the name parameter on the req and returns its value.\n",
+              "returns_summary": null
+            },
+            "signature": "def cookieOf(req, name):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 52,
+            "line_start": 50,
+            "name": "sessionCookie",
+            "qualified_name": "sessionCookie",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Constructs a session cookie using the provided token and a secure flag. The secure parameter controls whether the cookie includes the Secure attribute (for HTTPS-only delivery).\n",
+              "returns_summary": "Returns the session cookie as a string suitable for use as a Set-Cookie header value."
+            },
+            "signature": "def sessionCookie(token, secure):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 55,
+            "line_start": 55,
+            "name": "getUser",
+            "qualified_name": "getUser",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Asynchronously retrieve a user record identified by the given id, using the provided environment bindings (env) for any required configuration or resources. It performs the operation within an async context and returns the result once available.\n",
+              "returns_summary": null
+            },
+            "signature": "async def getUser(env, id):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 70,
+            "line_start": 70,
+            "name": "getUserByEmail",
+            "qualified_name": "getUserByEmail",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Asynchronously fetches a user record for the provided email address, using the given environment (env) to access any required resources or configuration. It is an async function named getUserByEmail intended to look up a user by their email.\n",
+              "returns_summary": null
+            },
+            "signature": "async def getUserByEmail(env, email):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 72,
+            "line_start": 72,
+            "name": "getUserByStudioSub",
+            "qualified_name": "getUserByStudioSub",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Fetches and returns the user record associated with a given studio subject identifier. It performs this lookup using the provided environment/context (env) and the studio subject ID (sub).\n",
+              "returns_summary": "Returns the user object corresponding to the provided studio subject identifier, or null/undefined if no matching user is found."
+            },
+            "signature": "async def getUserByStudioSub(env, sub):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 85,
+            "line_start": 77,
+            "name": "createStudioUser",
+            "qualified_name": "createStudioUser",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Creates or registers a studio user in the provided environment using the given subject identifier and display name. The function performs this operation asynchronously and likely persists or updates the user record in the environment.\n",
+              "returns_summary": "Returns a Promise that resolves to the result of the create/update operation, typically the created or updated user record or an operation result object."
+            },
+            "signature": "async def createStudioUser(env, sub, name):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 93,
+            "line_start": 87,
+            "name": "sessionUser",
+            "qualified_name": "sessionUser",
+            "response": {
+              "parameters_summary": "env is the environment or bindings object passed into the worker (e.g., secrets, KV namespaces, or other runtime bindings); req is the incoming request object that the function will inspect to determine or manipulate the session user.",
+              "purpose": "Asynchronously handles session-related user processing using the provided environment bindings and incoming request. It coordinates whatever logic is needed to identify or manage the session user based on env and req.\n",
+              "returns_summary": "Returns a Promise that resolves with the result of the session user operation (e.g., user information or a session-related response)."
+            },
+            "signature": "async def sessionUser(env, req):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 99,
+            "line_start": 95,
+            "name": "newSession",
+            "qualified_name": "newSession",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Asynchronously creates a new session for the specified user within the provided environment. This function initiates whatever setup is required to begin a session for the given userId in env.\n",
+              "returns_summary": "Returns a Promise that resolves when the new session creation completes, typically yielding session-related information (for example a session object or session id)."
+            },
+            "signature": "async def newSession(env, userId):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 118,
+            "line_start": 103,
+            "name": "postChips",
+            "qualified_name": "postChips",
+            "response": {
+              "parameters_summary": "env supplies the execution/context (e.g., database or API clients), userId identifies the target user, delta is the numeric change to apply, reason is a short explanation for the change, and ref is an optional reference string defaulting to an empty value.",
+              "purpose": "Asynchronously records or applies a change in a user's chip balance (positive or negative) by sending or persisting a delta along with a reason and optional reference, using the provided environment context. It encapsulates the operation of posting that chip change for the specified userId.\n",
+              "returns_summary": null
+            },
+            "signature": "async def postChips(env, userId, delta, reason, ref=''):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 122,
+            "line_start": 120,
+            "name": "bumpNonce",
+            "qualified_name": "bumpNonce",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Asynchronously increments or updates a user's nonce value in the provided environment. The function performs the nonce bump for the specified userId within env.\n",
+              "returns_summary": "Returns a Promise that resolves when the nonce bump operation has completed."
+            },
+            "signature": "async def bumpNonce(env, userId):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 133,
+            "line_start": 124,
+            "name": "meView",
+            "qualified_name": "meView",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Asynchronously produce a view or representation related to the current user context. The function uses the provided environment and user inputs to build or retrieve that view.\n",
+              "returns_summary": "Because the function is async, it returns a Promise that resolves with the resulting view or representation produced for the given user and environment."
+            },
+            "signature": "async def meView(env, u):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 138,
+            "line_start": 135,
+            "name": "recordBet",
+            "qualified_name": "recordBet",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Asynchronously records a user's bet for a given game by taking the environment, user id, game identifier, wager amount, expected payout, and an optional detail payload. It likely persists or logs the bet information so the system can track wagers, payouts, and related metadata.\n",
+              "returns_summary": null
+            },
+            "signature": "async def recordBet(env, userId, game, amount, payout, detail):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 153,
+            "line_start": 140,
+            "name": "createUser",
+            "qualified_name": "createUser",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Asynchronously creates a new user account using the provided environment context and user credentials (email, password, and display name). It performs the necessary operations to register or persist the user within the given env.\n",
+              "returns_summary": "Returns a Promise that resolves with the result of the create operation, typically the created user's data or an object indicating success/failure."
+            },
+            "signature": "async def createUser(env, email, password, name):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 211,
+            "line_start": 182,
+            "name": "studioKeys",
+            "qualified_name": "studioKeys",
+            "response": {
+              "parameters_summary": "env is an environment/configuration object provided to the worker; it likely contains runtime configuration, credentials, or bindings that the function uses to locate or manage studio keys.",
+              "purpose": "Asynchronously performs operations related to studio keys within the worker context \u2014 for example fetching, preparing, or validating the set of keys used by a studio subsystem. It runs in the worker (_worker.js) and uses the provided environment to access configuration and secrets as needed.\n",
+              "returns_summary": "Returns a Promise that resolves with the result of the studio key operation (for example the fetched keys or a status object)."
+            },
+            "signature": "async def studioKeys(env):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 239,
+            "line_start": 213,
+            "name": "verifyStudioToken",
+            "qualified_name": "verifyStudioToken",
+            "response": {
+              "parameters_summary": "env is the execution/environment bindings or context used during verification (for example configuration, secrets, or fetch bindings); token is the Studio authentication token string to be verified.",
+              "purpose": "Asynchronously verifies a Studio authentication token using the provided environment context. It performs the verification logic (e.g., checking validity or fetching related metadata) for the given token.\n",
+              "returns_summary": null
+            },
+            "signature": "async def verifyStudioToken(env, token):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 249,
+            "line_start": 247,
+            "name": "derivedRoundId",
+            "qualified_name": "derivedRoundId",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Asynchronously computes a derived round identifier from the provided serverSeed, clientSeed, nonce, and tag, combining these inputs to produce a deterministic round ID for use by the caller.\n",
+              "returns_summary": "Returns the computed derived round ID (a deterministic identifier representing the round) as the function's result."
+            },
+            "signature": "async def derivedRoundId(serverSeed, clientSeed, nonce, tag):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 256,
+            "line_start": 251,
+            "name": "rngFor",
+            "qualified_name": "rngFor",
+            "response": {
+              "parameters_summary": "env represents the execution environment or context in which the RNG is being requested; u denotes the user, entity, or identifier for whom the RNG is being obtained; tag is an additional qualifier or label used to distinguish or scope the requested RNG (for example a purpose or group).",
+              "purpose": "As an asynchronous function named rngFor, it is intended to perform an operation related to a random number generator (or RNG) in the context of the provided environment, user, and tag. The function likely selects, prepares, or retrieves an RNG resource associated with the given inputs.\n",
+              "returns_summary": "Being async, it returns a Promise whose resolved value is not specified in the signature (presumably an RNG instance, configuration, or related result)."
+            },
+            "signature": "async def rngFor(env, u, tag):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 273,
+            "line_start": 258,
+            "name": "betDice",
+            "qualified_name": "betDice",
+            "response": {
+              "parameters_summary": "env is the runtime/environment bindings the function uses (e.g., secrets, KV, or other services), u represents the user or user context making the bet, and body is the request payload containing bet details (stake, choice, etc.).",
+              "purpose": "Asynchronously handles a dice betting operation using the provided environment, user context, and request body. It likely performs game logic for a bet and uses a nested roll function to produce the random dice outcome and resolve the bet.\n",
+              "returns_summary": null
+            },
+            "signature": "async def betDice(env, u, body):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 265,
+            "line_start": 265,
+            "name": "roll",
+            "qualified_name": "roll",
+            "response": {
+              "parameters_summary": "Takes one argument which should be the result of awaiting rng.float() \u2014 i.e., a floating point random value (typically in the range [0, 1)) supplied by a random number generator.",
+              "purpose": "Performs a single roll using a supplied random float from an RNG. The function consumes the provided random value to produce a roll outcome used by the caller.\n",
+              "returns_summary": "Returns the numeric roll result computed from the supplied random float."
+            },
+            "signature": "def roll(await rng.float()):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 288,
+            "line_start": 275,
+            "name": "betCoinflip",
+            "qualified_name": "betCoinflip",
+            "response": {
+              "parameters_summary": "env appears to be an execution environment or context object, u represents the user making the bet, and body contains the request payload or bet details (such as stake and choice).",
+              "purpose": "Asynchronously handles placing a coin flip bet. The function likely processes the betting request represented by body for the given user u within the environment env and determines or records the bet outcome.\n",
+              "returns_summary": "As an async function, it returns a Promise that resolves with the result of the bet operation (e.g., outcome, updated state, or confirmation)."
+            },
+            "signature": "async def betCoinflip(env, u, body):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 304,
+            "line_start": 290,
+            "name": "betCrash",
+            "qualified_name": "betCrash",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Asynchronously handles a 'betCrash' operation, likely performing the server-side logic for placing or processing a bet related to a crash-style game or event using the provided environment, user, and request body. It coordinates work that involves the environment (env), a user context (u), and the request payload (body) to complete the bet action.\n",
+              "returns_summary": null
+            },
+            "signature": "async def betCrash(env, u, body):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 329,
+            "line_start": 310,
+            "name": "betRoulette",
+            "qualified_name": "betRoulette",
+            "response": {
+              "parameters_summary": "env represents the execution environment or bindings available to the worker (e.g., database or KV bindings), u represents the user or session information for whom the bet is being placed, and body is the request payload containing the bet details (such as amount, bet type, and any metadata).",
+              "purpose": "Asynchronously handles a roulette bet request: it processes the incoming bet data, applies game logic and validations, and performs whatever state updates or side effects are necessary (for example settling the bet and updating user state). The function acts as the entry point for processing a single roulette wager within the worker context.\n",
+              "returns_summary": "Returns a Promise that resolves to the result of processing the bet (for example a response or object indicating success/failure, updated balances, and outcome details)."
+            },
+            "signature": "async def betRoulette(env, u, body):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 349,
+            "line_start": 334,
+            "name": "betPlinko",
+            "qualified_name": "betPlinko",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Asynchronously performs a Plinko betting operation using the provided environment, user, and request body. It coordinates the inputs to execute a bet in the Plinko game flow (likely validating input, applying game logic, and producing a result).\n",
+              "returns_summary": "Returns a Promise that resolves with the outcome or response of the betPlinko operation (the specific shape of the result is not indicated by the signature)."
+            },
+            "signature": "async def betPlinko(env, u, body):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 355,
+            "line_start": 351,
+            "name": "minesMult",
+            "qualified_name": "minesMult",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Performs a multiplication-related operation using the two inputs: mines and k. The function combines or scales the provided mines value(s) with k as part of its computation.\n",
+              "returns_summary": null
+            },
+            "signature": "def minesMult(mines, k):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 371,
+            "line_start": 357,
+            "name": "betMines",
+            "qualified_name": "betMines",
+            "response": {
+              "parameters_summary": "env is the execution environment or service context used by the function, u represents the user or player making the bet, and body is the request payload containing the bet details (such as stake, mine layout, or other game-specific parameters).",
+              "purpose": "Asynchronously handles placing a Mines-style bet: it processes a bet request, applies game logic and state changes, and returns the outcome of that bet. The function coordinates between the runtime environment, user information, and the request body to execute the bet operation.\n",
+              "returns_summary": "Returns a Promise that resolves to the result of the bet operation (for example a response object describing win/loss, updated balance, and any state changes)."
+            },
+            "signature": "async def betMines(env, u, body):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 397,
+            "line_start": 373,
+            "name": "minesPick",
+            "qualified_name": "minesPick",
+            "response": {
+              "parameters_summary": "env is the execution environment or context (e.g., services, configuration), u represents the user or session initiating the action, and body is the request payload containing details for the pick operation.",
+              "purpose": "An asynchronous handler named minesPick that performs a pick action related to mines using the provided environment, user/context, and request body. It likely carries out the main logic for processing a mines pick operation (e.g., validating input, applying game or system logic, and producing a result).\n",
+              "returns_summary": null
+            },
+            "signature": "async def minesPick(env, u, body):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 410,
+            "line_start": 399,
+            "name": "minesCash",
+            "qualified_name": "minesCash",
+            "response": {
+              "parameters_summary": "env is the execution environment or context (such as services, configuration, and database access) the function uses to perform its work; u is the user or entity (identifier or object) for whom the mines cash processing is performed.",
+              "purpose": "Asynchronously performs cash-related processing for mines for a given user or entity. It operates in the provided execution environment to carry out whatever mining cash logic is required (e.g., updating balances, recording transactions, or triggering downstream actions).\n",
+              "returns_summary": null
+            },
+            "signature": "async def minesCash(env, u):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 437,
+            "line_start": 413,
+            "name": "playStart",
+            "qualified_name": "playStart",
+            "response": {
+              "parameters_summary": "env is the execution environment or context object the worker uses (e.g., configuration, services, or runtime handles); u represents a user identifier or resource/URI related to the play action; body is the request payload containing parameters for starting playback.",
+              "purpose": "Starts or initiates a playback-related operation inside a worker context. The async function likely coordinates the beginning of a play session or handles the initial play request processing using the provided environment, user/URI, and request body.\n",
+              "returns_summary": null
+            },
+            "signature": "async def playStart(env, u, body):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 483,
+            "line_start": 439,
+            "name": "playAct",
+            "qualified_name": "playAct",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Asynchronously performs or orchestrates an \"act\" using the provided execution environment, user/context identifier, and a request or instruction payload. It coordinates whatever processing is required to carry out that act and returns when processing is complete.\n",
+              "returns_summary": null
+            },
+            "signature": "async def playAct(env, u, body):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 490,
+            "line_start": 486,
+            "name": "asset",
+            "qualified_name": "asset",
+            "response": {
+              "parameters_summary": "path: a string representing the file or resource path of the asset to be resolved or retrieved.",
+              "purpose": "Takes a path and produces or retrieves an asset associated with that path. It is a helper for working with assets identified by a file or resource path.\n",
+              "returns_summary": "Returns the asset (or a reference to it) corresponding to the given path, such as an asset object, URL, or other representation used by the surrounding code."
+            },
+            "signature": "def asset(path):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 638,
+            "line_start": 493,
+            "name": "handle",
+            "qualified_name": "handle",
+            "response": {
+              "parameters_summary": "req is the incoming request object representing the HTTP request; env is the environment or bindings object (e.g., secrets, KV namespaces, or other runtime bindings) used by the handler.",
+              "purpose": "Asynchronously handles an incoming HTTP request within the worker context: it receives a request and the environment/bindings and performs the work needed to produce an appropriate response.\n",
+              "returns_summary": "Returns a promise that resolves to an HTTP response object generated by the handler."
+            },
+            "signature": "async def handle(req, env):"
+          }
+        ],
+        "language": "javascript",
+        "overview": {
+          "key_responsibilities": [
+            "Define an HttpError class for raising HTTP-related errors within worker operations.",
+            "Retrieve and manage user and studio accounts, including creation and lookup by email or studio subscription.",
+            "Create and manage sessions and cookies, including session creation, retrieval, and nonce bumping.",
+            "Coordinate RNG and round lifecycle operations for games, including deriving round IDs and seeding RNGs for play.",
+            "Handle game-specific betting flows and outcomes for multiple games (dice, coinflip, crash, roulette, plinko, mines), and record bets and chip transactions."
+          ],
+          "notable_patterns": [
+            "Extensive use of async module-level functions for I/O-bound operations and side effects.",
+            "Separation of concerns via imports from specialized modules: catalog, core utilities (RNG, hashing, deck ops), game engines, and public-facing sanitization/view helpers.",
+            "Game-specific handler functions grouped by game type (betX functions and related helpers) to encapsulate betting logic.",
+            "A single lightweight custom error class (HttpError) used to signal HTTP error conditions."
+          ],
+          "summary": "This module implements server-side worker logic for handling user sessions, game rounds, and betting operations across a variety of casino-style games. It exports a single HttpError class for signaling HTTP-level errors and a large set of module-level functions that perform tasks such as user lookup and creation, session management, nonce handling, chip transactions, and recording bets. The code integrates with external utilities for catalog data, cryptographic and RNG utilities, game engine rounds, public game views, and static assets to coordinate gameplay and state transitions.\n\n  The file contains numerous async functions tailored to game flows (betDice, betCoinflip, betCrash, betRoulette, betPlinko, betMines and related helpers like minesPick and minesCash), RNG provisioning (rngFor, makeRng usage), and round lifecycle actions (startRound, actRound, playStart). It also provides studio account helpers (createStudioUser, studioKeys, verifyStudioToken), cookie/session helpers (cookieOf, sessionCookie, newSession, sessionUser), and utility endpoints for deriving round identifiers and recording bets or chip changes. Overall, the module centralizes the worker-side orchestration required to validate, execute, and persist game and user operations for a multi-game platform.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 7627,
+        "tokens_output": 9466
+      },
+      "extraction_quality": "structural",
+      "generated_at": "2026-12-07T16:24:57Z",
+      "model": "gpt-5-mini",
+      "source_sha": "5fb88343743302a7a3e9f602c15734ab84e4c639"
+    },
+    "assets.js": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "structural",
+        "file_path": "assets.js",
+        "functions": [],
+        "language": "javascript",
+        "overview": {
+          "key_responsibilities": [
+            "Expose an ASSETS constant that maps asset request paths to their metadata and content.",
+            "Provide MIME type information for each asset via the \"type\" property on each mapping.",
+            "Embed the asset contents directly as string values under the \"body\" property for each path."
+          ],
+          "notable_patterns": [
+            "Static assets are embedded in an object literal as string bodies",
+            "Each asset entry pairs a path key with an object containing a MIME type and body"
+          ],
+          "summary": "This module defines a single exported constant, ASSETS, that maps asset paths to metadata objects containing MIME type information and the asset body. The mapping includes at least an entry for \"/app.js\" with a content type of \"text/javascript; charset=utf-8\" and the JavaScript source for the application included directly in the body string. The module therefore provides an in-memory registry of static assets suitable for serving or bundling within the application runtime.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 346,
+        "tokens_output": 280
+      },
+      "extraction_quality": "structural",
+      "generated_at": "2026-12-07T16:23:21Z",
+      "model": "gpt-5-mini",
+      "source_sha": "25242826b7f99adc801aad195bc5d3df7b795dbc"
+    },
+    "lib/catalog.data.js": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "structural",
+        "file_path": "lib/catalog.data.js",
+        "functions": [],
+        "language": "javascript",
+        "overview": {
+          "key_responsibilities": [
+            "Provide a complete array of game descriptors via the GAMES constant.",
+            "Expose a pre-grouped mapping of games by engine through BY_ENGINE_DATA for efficient engine-based lookups.",
+            "Offer aggregate catalog statistics (total count and per-genre counts) via the SUMMARY constant."
+          ],
+          "notable_patterns": [
+            "Data-first module: exports constants that contain JSON-like structures representing the catalog.",
+            "Precomputed index: BY_ENGINE_DATA supplies a ready-made grouping to avoid recomputing engine-based filters at runtime.",
+            "Single-source of truth for catalog metadata and summary statistics."
+          ],
+          "summary": "This module provides in-memory catalog data for the application's game library. It exports three constants: GAMES, an array of game descriptor objects that include properties such as id, title, engine, genre, and theme; BY_ENGINE_DATA, an index that groups game objects by their engine so consumers can quickly look up all games for a given engine; and SUMMARY, an aggregated statistics object that reports totals and counts per genre and other high-level metrics. The file is purely data-oriented and is intended to be imported wherever read-only access to the full game list, engine-based grouping, or aggregate catalog statistics is required.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 413,
+        "tokens_output": 334
+      },
+      "extraction_quality": "structural",
+      "generated_at": "2026-12-07T16:23:30Z",
+      "model": "gpt-5-mini",
+      "source_sha": "3053e4f6303a3b439bcaffa9fc91174dff13f072"
+    },
+    "lib/catalog.js": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "structural",
+        "file_path": "lib/catalog.js",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 17,
+            "line_start": 17,
+            "name": "getGame",
+            "qualified_name": "getGame",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Retrieve a game record from the catalog using either its numeric id or its slug. The function accepts a single identifier and looks up the corresponding game entry.\n",
+              "returns_summary": "The game record corresponding to the provided idOrSlug, or null/undefined if no matching game is found."
+            },
+            "signature": "def getGame(idOrSlug):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 18,
+            "line_start": 18,
+            "name": "summary",
+            "qualified_name": "summary",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Generates and returns a concise summary of the catalog managed by lib/catalog.js. It aggregates relevant catalog information into a compact overview suitable for display or reporting.\n",
+              "returns_summary": "Returns a summary representation of the catalog (for example an object or string) containing aggregated metadata and overview information."
+            },
+            "signature": "def summary():"
+          }
+        ],
+        "language": "javascript",
+        "overview": {
+          "key_responsibilities": [
+            "Re-export the main game list as the constant CATALOG (bound to GAMES).",
+            "Re-export engine-grouped data as the constant BY_ENGINE (bound to BY_ENGINE_DATA).",
+            "Provide getGame function to retrieve a single game entry from the catalog.",
+            "Provide summary function to return the SUMMARY object imported from the data module."
+          ],
+          "notable_patterns": [
+            "Module-level constants that alias imported data (CATALOG and BY_ENGINE).",
+            "A functional API (module-level functions) for simple data access rather than classes or instances.",
+            "Separation of data (catalog.data.js) from accessors (this module)."
+          ],
+          "summary": "This module acts as a small catalog interface for game data. It imports structured data (GAMES, BY_ENGINE_DATA, SUMMARY) from a companion data module and exposes two constants that map directly to that imported data (CATALOG and BY_ENGINE). The file also exposes two module-level functions, getGame and summary, which provide programmatic access to individual game entries and to the overall summary information respectively.\n\nThe module is focused on read-only access to the underlying data: it does not define classes or methods, but instead provides a lightweight functional API and constants that other parts of the codebase can import to look up game records or engine-grouped data and to retrieve the precomputed summary object.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 718,
+        "tokens_output": 917
+      },
+      "extraction_quality": "structural",
+      "generated_at": "2026-12-07T16:23:27Z",
+      "model": "gpt-5-mini",
+      "source_sha": "faf3df919ab20746e3b166d659fe14e698837c1c"
+    },
+    "lib/core.js": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "structural",
+        "file_path": "lib/core.js",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 50,
+            "line_start": 9,
+            "name": "makeRng",
+            "qualified_name": "makeRng",
+            "response": {
+              "parameters_summary": "serverSeed and clientSeed are the two seeds used to derive deterministic randomness; nonce is an integer counter to allow multiple distinct streams from the same seeds; roundId is an identifier for the specific round or context to further diversify the generated sequence.",
+              "purpose": "Create an asynchronous, deterministic random number generator instance seeded from the provided server and client seeds plus a nonce and round identifier. The returned RNG exposes helper operations (refill and next) to produce pseudo-random values and to replenish internal entropy as needed.\n",
+              "returns_summary": "Returns an async RNG instance that provides at least two operations, refill (to refill internal state/entropy) and next (to produce the next pseudo-random value)."
+            },
+            "signature": "async def makeRng(serverSeed, clientSeed, nonce, roundId):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 18,
+            "line_start": 15,
+            "name": "refill",
+            "qualified_name": "refill",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Performs an asynchronous refill operation named refill; it carries out whatever refill/update work is implemented in lib/core.js (e.g., replenishing internal state or resources) and returns when that work completes.\n",
+              "returns_summary": null
+            },
+            "signature": "async def refill():"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 26,
+            "line_start": 20,
+            "name": "next",
+            "qualified_name": "next",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Asynchronously advances processing to the next step or state within the core workflow. It performs whatever asynchronous work is required to move forward (e.g., processing the next item, advancing an iterator, or progressing a state machine) and completes when that work is done.\n",
+              "returns_summary": "Returns a Promise that resolves when the asynchronous advancement or next-step work has completed."
+            },
+            "signature": "async def next():"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 55,
+            "line_start": 52,
+            "name": "sha256Hex",
+            "qualified_name": "sha256Hex",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Asynchronously computes the SHA-256 digest of the given input and returns that digest encoded as a hexadecimal string. It provides a promise-based utility for obtaining a hex representation of the SHA-256 hash of s.\n",
+              "returns_summary": "A promise that resolves to a lowercase hexadecimal string containing the SHA-256 digest of the provided input."
+            },
+            "signature": "async def sha256Hex(s):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 66,
+            "line_start": 62,
+            "name": "freshDeck",
+            "qualified_name": "freshDeck",
+            "response": {
+              "parameters_summary": "decks (optional number) controls how many standard decks to create; it defaults to 1 when not provided.",
+              "purpose": "Create and return a fresh set of playing card decks. The function prepares one or more new decks ready for use, based on the requested number.\n",
+              "returns_summary": "Returns a newly created representation of the deck or decks (e.g., a collection containing the cards for the requested number of decks)."
+            },
+            "signature": "def freshDeck(decks=1):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 99,
+            "line_start": 71,
+            "name": "evalHand",
+            "qualified_name": "evalHand",
+            "response": {
+              "parameters_summary": "cards is a collection (for example, an array or iterable) of card identifiers (strings or card objects) that represent the hand to be evaluated.",
+              "purpose": "Evaluates a hand of playing cards represented by the argument and determines its rank or score according to the library's evaluation rules.\n",
+              "returns_summary": "Returns a value representing the evaluated rank/score of the provided hand (the exact type/format depends on the library's implementation)."
+            },
+            "signature": "def evalHand(cards):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 110,
+            "line_start": 105,
+            "name": "binom",
+            "qualified_name": "binom",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Compute the binomial coefficient (n choose k), i.e., the number of ways to choose k items from n without regard to order. It evaluates the combinatorial quantity commonly written C(n, k) or nPk divided by k!.\n",
+              "returns_summary": "Returns the binomial coefficient for the given n and k as a numeric value (typically an integer)."
+            },
+            "signature": "def binom(n, k):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 111,
+            "line_start": 111,
+            "name": "combProb",
+            "qualified_name": "combProb",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Computes a combination-based probability or value derived from the two numeric inputs n and k. The function uses n and k together to produce a probability-related result (for example, a combinatorial probability or weight) based on those parameters.\n",
+              "returns_summary": null
+            },
+            "signature": "def combProb(n, k):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 121,
+            "line_start": 115,
+            "name": "scaleToRTP",
+            "qualified_name": "scaleToRTP",
+            "response": {
+              "parameters_summary": "mults is an array of payout multipliers, probs is an array of probabilities corresponding to each multiplier, and target is the desired RTP value to scale the multipliers toward.",
+              "purpose": "Adjusts a set of payout multipliers so that, when combined with their associated probabilities, the overall expected return-to-player (RTP) matches a specified target value.\n",
+              "returns_summary": "Returns the adjusted array of multipliers scaled so the weighted expectation (using probs) equals the target RTP."
+            },
+            "signature": "def scaleToRTP(mults, probs, target):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 127,
+            "line_start": 123,
+            "name": "rtpOf",
+            "qualified_name": "rtpOf",
+            "response": {
+              "parameters_summary": "mults should be a list/array of outcome multipliers (numeric values); probs should be a list/array of the same length containing the probability of each corresponding multiplier.",
+              "purpose": "Compute the expected return (return-to-player) from a distribution of outcome multipliers and their probabilities, by combining the multipliers with their corresponding probabilities to produce an overall expected multiplier or RTP.\n",
+              "returns_summary": "A single numeric value representing the expected multiplier / return-to-player computed from the provided multipliers and probabilities."
+            },
+            "signature": "def rtpOf(mults, probs):"
+          }
+        ],
+        "language": "javascript",
+        "overview": {
+          "key_responsibilities": [
+            "Expose card constants (RANKS, SUITS) and a rank-to-value lookup (RANK_VAL) for use throughout the codebase.",
+            "Provide small pure helpers for card manipulation and numeric formatting (cardStr, cardVal, round2, round6).",
+            "Create and evaluate card decks and hands via freshDeck and evalHand to support game logic.",
+            "Offer asynchronous utilities: makeRng for generating randomness and sha256Hex for producing SHA-256 hex digests.",
+            "Compute combinatorics and payout-related metrics with binom, combProb, scaleToRTP, and rtpOf to assist probability and RTP calculations."
+          ],
+          "notable_patterns": [
+            "Includes asynchronous functions (makeRng, sha256Hex) alongside synchronous utilities.",
+            "Defines immutable constant arrays and a derived mapping (RANKS, SUITS, RANK_VAL) for core domain data.",
+            "Emphasizes small, focused pure functions for numeric rounding and card value/representation."
+          ],
+          "summary": "This module provides core utilities for card-game logic, cryptographic helpers, random number generation, probability and payout calculations. It defines basic card-related constants (ranks, suits, and a rank-to-value mapping) and several small pure helper functions for working with card objects and numeric rounding. Higher-level utilities include freshDeck and evalHand for deck creation and hand evaluation, asynchronous helpers makeRng and sha256Hex for randomness and hashing, and combinatorics and RTP-related functions (binom, combProb, scaleToRTP, rtpOf) for computing probabilities and scaling payouts to a target return-to-player.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 2355,
+        "tokens_output": 2753
+      },
+      "extraction_quality": "structural",
+      "generated_at": "2026-12-07T16:23:48Z",
+      "model": "gpt-5-mini",
+      "source_sha": "e50f9d8b8a2eef1ab131e44155e456c3c0b10d90"
+    },
+    "lib/engines/arcade.js": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "structural",
+        "file_path": "lib/engines/arcade.js",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 16,
+            "line_start": 16,
+            "name": "auto",
+            "qualified_name": "auto",
+            "response": {
+              "parameters_summary": "opts is an options object where the key autoCashout (likely a boolean or numeric threshold) toggles or specifies the automatic cashout behavior; if autoCashout is truthy the function will perform or schedule auto-cashout according to that value.",
+              "purpose": "Configures or runs an automatic cashout behavior for the arcade engine using the provided options. It enables or controls auto-cashout functionality based on the options passed in.\n",
+              "returns_summary": null
+            },
+            "signature": "def auto(opts && opts.autoCashout):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 33,
+            "line_start": 33,
+            "name": "target",
+            "qualified_name": "target",
+            "response": {
+              "parameters_summary": "Takes a single parameter which is an options object; the function reads and uses the opts.target property from that object to determine its behavior.",
+              "purpose": "Function named target that operates on an options object and specifically uses the opts.target property; it provides behavior related to that target value within the arcade engine module. It is intended to be called with an options object and will act based on the presence or value of opts.target.\n",
+              "returns_summary": null
+            },
+            "signature": "def target(opts && opts.target):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 67,
+            "line_start": 63,
+            "name": "minesMult",
+            "qualified_name": "minesMult",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Compute the product of two inputs named mines and k, effectively scaling or multiplying the mines value by k. This function performs a simple numerical multiplication operation between the two arguments.\n",
+              "returns_summary": "Returns the numeric product of mines and k."
+            },
+            "signature": "def minesMult(mines, k):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 125,
+            "line_start": 121,
+            "name": "towerMult",
+            "qualified_name": "towerMult",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Calculate a tower damage (or effect) multiplier based on the provided tiles configuration and the tower's level. The function uses the tiles and level inputs to determine and return the appropriate multiplicative factor for tower behavior.\n",
+              "returns_summary": null
+            },
+            "signature": "def towerMult(tiles, level):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 254,
+            "line_start": 254,
+            "name": "total",
+            "qualified_name": "total",
+            "response": {
+              "parameters_summary": "a and s are the two inputs used to compute the total; their precise types and semantic meanings are determined by the surrounding code, but they represent the values to be combined or evaluated.",
+              "purpose": "Compute and return a total value derived from the two inputs a and s. The function performs whatever combination or aggregation logic is appropriate for the arcade engine implementation to produce that total.\n",
+              "returns_summary": "Returns the computed total (a single value, typically numeric) resulting from processing a and s."
+            },
+            "signature": "def total(a, s):"
+          }
+        ],
+        "language": "javascript",
+        "overview": {
+          "key_responsibilities": [
+            "Provide configuration objects for multiple arcade games via module constants: crash, limbo, plinko, mines, tower, keno, bingo, and scratch.",
+            "Compute automated or derived numeric targets and values using the auto and target functions.",
+            "Calculate game-specific multipliers for Mines and Tower gameplay through minesMult and towerMult.",
+            "Aggregate or compute a game total value with the total function, using numeric helpers imported from core.js."
+          ],
+          "notable_patterns": [
+            "Exports only module-level functions and constants (no classes or methods).",
+            "Imports numeric utility functions (round6, binom) from a core utilities module for precise calculations.",
+            "Organizes per-game parameters as constant objects and exposes dedicated computation functions for game logic."
+          ],
+          "summary": "This module implements a set of utility definitions and payout/odds computations for an \"arcade\" set of game engines. It exports several module-level constant objects that describe different game types (crash, limbo, plinko, mines, tower, keno, bingo, scratch) and five functions (auto, target, minesMult, towerMult, total) that compute multipliers, targets, totals, or other numeric values used by those games. The module imports numeric helpers round6 and binom from a core utilities module for precise rounding and binomial calculations used in the computations.\n\nThe provided functions appear focused on computing game-specific numerical results: auto and target for deriving target values or automation-related outputs, minesMult and towerMult for computing multipliers specific to the Mines and Tower games, and total for aggregating or computing a game total. The constants provide structured parameters or configuration objects for each arcade-style game the engine supports.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 1369,
+        "tokens_output": 1309
+      },
+      "extraction_quality": "structural",
+      "generated_at": "2026-12-07T16:23:34Z",
+      "model": "gpt-5-mini",
+      "source_sha": "db9bb8a022dfbd6bca916dccaba3f74c35bdc47e"
+    },
+    "lib/engines/cards.js": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "structural",
+        "file_path": "lib/engines/cards.js",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 17,
+            "line_start": 9,
+            "name": "bjTotal",
+            "qualified_name": "bjTotal",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Compute the blackjack total for a hand of cards, evaluating card values and choosing ace values (1 or 11) to produce the best legal score without busting when possible. It returns the hand's optimal numeric total according to standard blackjack rules.\n",
+              "returns_summary": "A single numeric value representing the best blackjack total for the provided cards."
+            },
+            "signature": "def bjTotal(cards):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 22,
+            "line_start": 19,
+            "name": "draw",
+            "qualified_name": "draw",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Asynchronously performs a draw operation using the provided state and random number generator. It carries out whatever logic is needed to produce or modify the draw outcome based on the current state and rng.\n",
+              "returns_summary": null
+            },
+            "signature": "async def draw(state, rng):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 31,
+            "line_start": 24,
+            "name": "bjView",
+            "qualified_name": "bjView",
+            "response": {
+              "parameters_summary": "state is the current blackjack game state object (hands, scores, turn, etc.); reveal is a boolean that determines whether hidden cards (such as the dealer's hole card) should be shown.",
+              "purpose": "Renders a blackjack game view based on the current game state. It produces a visual representation of the players' and dealer's hands and related status, using the provided state and reveal flag to control visibility of hidden cards.\n",
+              "returns_summary": "Returns a view representation (e.g., DOM/virtual DOM or structured data) that reflects the blackjack table according to the state and reveal flag."
+            },
+            "signature": "def bjView(state, reveal):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 40,
+            "line_start": 33,
+            "name": "dealerPlay",
+            "qualified_name": "dealerPlay",
+            "response": {
+              "parameters_summary": "state is the current game state object that the dealer logic will read from and modify; rng is a random number generator used to make any stochastic decisions during the dealer's play.",
+              "purpose": "Asynchronously executes the dealer's play logic for a card game using the provided game state and a random number generator. It runs the sequence of actions that constitute the dealer's turn according to the engine's rules and updates state as needed.\n",
+              "returns_summary": "Returns a Promise that resolves when the dealer's play completes; the resolved value is the outcome of that asynchronous operation (the exact return value is determined by the implementation)."
+            },
+            "signature": "async def dealerPlay(state, rng):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 66,
+            "line_start": 42,
+            "name": "settle",
+            "qualified_name": "settle",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Perform end-of-step or end-of-turn settlement operations on the given card-engine state object. It updates and finalizes the state to reflect any pending changes, effects, or transitions that need to be applied after a processing step within the cards engine.\n",
+              "returns_summary": null
+            },
+            "signature": "def settle(state):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 92,
+            "line_start": 92,
+            "name": "total",
+            "qualified_name": "total",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Compute and return a total related to the cards engine in lib/engines/cards.js. The function takes no arguments and produces an aggregate total.\n",
+              "returns_summary": "Returns the computed total value (exact type not specified in the extracted data)."
+            },
+            "signature": "def total():"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 146,
+            "line_start": 141,
+            "name": "vpRank",
+            "qualified_name": "vpRank",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Compute a ranking for the provided cards based on their victory point value, used to sort or compare cards for scoring or tie-breaking within the card engine.\n",
+              "returns_summary": null
+            },
+            "signature": "def vpRank(cards):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 152,
+            "line_start": 148,
+            "name": "vpPay",
+            "qualified_name": "vpPay",
+            "response": {
+              "parameters_summary": "pt is the amount or cost to be paid; hand is the collection of cards or resources available to satisfy that payment.",
+              "purpose": "Processes a payment of the value represented by the pt argument using the resources or cards provided in hand. It applies the payment logic for a player or entity using their current hand to cover the specified pt cost.\n",
+              "returns_summary": null
+            },
+            "signature": "def vpPay(pt, hand):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 187,
+            "line_start": 187,
+            "name": "baccTotal",
+            "qualified_name": "baccTotal",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Compute the baccarat-style total for a hand of cards provided to the function. It evaluates the given cards and returns the hand's total according to baccarat scoring rules.\n",
+              "returns_summary": null
+            },
+            "signature": "def baccTotal(cards):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 188,
+            "line_start": 188,
+            "name": "bc",
+            "qualified_name": "bc",
+            "response": {
+              "parameters_summary": "state is the current game or engine state object that the function reads from and updates; rng is a random number generator or RNG interface used to produce any required randomness deterministically.",
+              "purpose": "Asynchronously performs card-engine operations for the 'bc' routine in lib/engines/cards.js, using the provided game state and random number generator to advance or modify state as part of card handling logic. It coordinates whatever card-specific behavior is encapsulated by this engine function.\n",
+              "returns_summary": null
+            },
+            "signature": "async def bc(state, rng):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 345,
+            "line_start": 339,
+            "name": "cmpTie",
+            "qualified_name": "cmpTie",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Compares two values named a and b, each defaulting to an empty array. The function is intended to perform a comparative operation between the two inputs (for example to determine ordering or equality) when both are provided as arrays.\n",
+              "returns_summary": null
+            },
+            "signature": "def cmpTie(a=[], b=[]):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 438,
+            "line_start": 429,
+            "name": "hiloOdds",
+            "qualified_name": "hiloOdds",
+            "response": {
+              "parameters_summary": "state is an object representing the current cards/game situation (remaining deck, current card, or other relevant Hilo game data) used to derive the odds; its exact shape is determined by the surrounding engine code.",
+              "purpose": "Calculate the probabilities or odds for the high/low outcomes given the current game state. The function examines the provided state and computes the likelihoods of the possible Hilo results based on that information.\n",
+              "returns_summary": "An object or data structure describing the computed odds/probabilities for the possible Hilo outcomes (for example high, low, and possibly tie), suitable for use by the game engine."
+            },
+            "signature": "def hiloOdds(state):"
+          }
+        ],
+        "language": "javascript",
+        "overview": {
+          "key_responsibilities": [
+            "Expose game-specific configuration objects and paytables for blackjack, video poker, baccarat, dragon tiger, red dog, andar bahar, casino holdem, and hi-lo.",
+            "Provide deck and hand manipulation utilities, including an async draw function and dealerPlay for running dealer actions in blackjack.",
+            "Compute hand totals and comparisons for multiple games (bjTotal, baccTotal, total, cmpTie) and evaluate video poker hands (vpRank).",
+            "Calculate payouts and settle bets using game rules (settle, vpPay, bc) and compute odds for hi-lo (hiloOdds).",
+            "Offer auxiliary helpers for scoring and rounding (e.g., round6 usage through imported core utilities) and to bridge evaluation results to paytables."
+          ],
+          "notable_patterns": [
+            "Exports multiple module-level constants representing game configurations and paytables.",
+            "Mix of synchronous and asynchronous functions (several functions declared async, e.g., draw, dealerPlay, bc).",
+            "Relies on shared core utilities imported from ../core.js for deck and hand operations.",
+            "Function naming groups responsibilities by game (prefixes like bj, bacc, vp, bc, cmpTie, hilo)."
+          ],
+          "summary": "This module implements a collection of card game engine utilities and paytable constants used by various casino-style games. It exports configuration objects for multiple games (blackjack, video poker, baccarat, dragon tiger, red dog, andar bahar, casino holdem, hi-lo) and provides a suite of functions that operate on decks and hands: drawing cards, computing hand totals for different games, evaluating video poker ranks and payouts, running dealer play for blackjack, settling outcomes, and computing odds for hi-lo. The module relies on shared core utilities imported from ../core.js to manipulate decks, evaluate hands, and round numerical results.\n\nThe functions include both synchronous and asynchronous operations where deck mutation or simulated play is involved (e.g., draw, dealerPlay, bc, draw is async). Several game-specific helper functions are provided: bjTotal, baccTotal, total, cmpTie, vpRank, vpPay, settle, and others that encapsulate the rules and payout logic for their respective games. Paytables and configuration constants are declared at module level to centralize rule parameters and payout schedules.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 2661,
+        "tokens_output": 3502
+      },
+      "extraction_quality": "structural",
+      "generated_at": "2026-12-07T16:23:50Z",
+      "model": "gpt-5-mini",
+      "source_sha": "5e53e059132f2b34bd032be8175944bba34e4866"
+    },
+    "lib/engines/dice.js": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "structural",
+        "file_path": "lib/engines/dice.js",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 11,
+            "line_start": 11,
+            "name": "target",
+            "qualified_name": "target",
+            "response": {
+              "parameters_summary": "Takes a single argument in the form opts && opts.target, meaning the function expects an options object and will read its target property to operate; no other parameters are required.",
+              "purpose": "Extracts or resolves the target value supplied in an options object for the dice engine. The function accesses the target property from the provided opts and uses it to determine the engine's target behavior.\n",
+              "returns_summary": "Returns the target value extracted from the options object (the exact type/value depends on how the calling code supplies opts.target)."
+            },
+            "signature": "def target(opts && opts.target):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 12,
+            "line_start": 12,
+            "name": "roll",
+            "qualified_name": "roll",
+            "response": {
+              "parameters_summary": "The single parameter is an awaitable RNG function (await rng.float()) that, when awaited, yields a floating-point random number (typically in the 0..1 range) used as the source of randomness for the roll.",
+              "purpose": "Performs a dice roll using the provided random number generator callback. It uses the async float-producing RNG to generate the random value(s) needed to compute and return the roll result.\n",
+              "returns_summary": "Returns the computed roll result (a numeric value representing the outcome of the dice roll) derived from the supplied RNG float."
+            },
+            "signature": "def roll(await rng.float()):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 74,
+            "line_start": 74,
+            "name": "sum",
+            "qualified_name": "sum",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Takes two inputs and returns their sum. This function adds the values a and b together and yields the result.\n",
+              "returns_summary": null
+            },
+            "signature": "def sum(a, b):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 128,
+            "line_start": 128,
+            "name": "total",
+            "qualified_name": "total",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Compute and return an overall total or aggregated result based on the inputs a and s. The function likely combines or summarizes the provided arguments into a single numeric total.\n",
+              "returns_summary": "Returns the computed total (presumably a number) that represents the aggregation or sum derived from the inputs a and s."
+            },
+            "signature": "def total(a, s):"
+          }
+        ],
+        "language": "javascript",
+        "overview": {
+          "key_responsibilities": [
+            "Provide constant configuration objects for common chance games: dice, craps, sicBo, coinflip, wheel, and lottery.",
+            "Implement target(value, goal) to compare or compute target-related outcomes used by game logic.",
+            "Implement roll(...) to simulate or compute a single roll outcome according to provided parameters.",
+            "Implement sum(...) and total(...) to produce aggregated or final numeric results (sums and totals) from roll outcomes or inputs."
+          ],
+          "notable_patterns": [
+            "Functional, module-level exports (constants and pure functions) rather than classes or instances",
+            "Uses small numeric helper utilities imported from a core module (round2, round6, binom)",
+            "Encodes game specifications as simple plain objects for programmatic consumption"
+          ],
+          "summary": "This module implements a small set of utility functions and constant configuration objects used for modeling simple random gaming engines. It exports six module-level constant objects (dice, craps, sicBo, coinflip, wheel, lottery) that encode parameters or payoff structures for different chance games, and four pure functions (target, roll, sum, total) that operate on numeric inputs to compute outcomes, aggregates, or probability-related measures. The file depends on a few numeric helpers (round2, round6, binom) from a core utilities module to perform rounding and combinatorial calculations where needed.\n\nThe overall shape of the module is functional: it provides reusable constants describing several games and small functions for computing roll results, sums, targets, and totals that the rest of the codebase can call to evaluate game outcomes or probabilities. The exported pieces are suitable for programmatic use when simulating or evaluating the simple gaming scenarios represented by the provided constants.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 1149,
+        "tokens_output": 1343
+      },
+      "extraction_quality": "structural",
+      "generated_at": "2026-12-07T16:23:33Z",
+      "model": "gpt-5-mini",
+      "source_sha": "5cb0cd4b42c1ec823535fa53fec7c557eefbc15a"
+    },
+    "lib/engines/index.js": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "structural",
+        "file_path": "lib/engines/index.js",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 19,
+            "line_start": 15,
+            "name": "startRound",
+            "qualified_name": "startRound",
+            "response": {
+              "parameters_summary": "game is the game instance or descriptor to run a round for; wager is the stake for this round; rng is the random-number generator or randomness source the engine should use; opts is an optional object carrying additional configuration or flags for this round.",
+              "purpose": "Starts a new round for the provided game using the given wager and source of randomness. It performs whatever initialization and processing is required to begin a round, applying any optional settings supplied in opts.\n",
+              "returns_summary": "As an async function, it returns a Promise that resolves with the result or state object representing the newly started round."
+            },
+            "signature": "async def startRound(game, wager, rng, opts={}):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": true,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 24,
+            "line_start": 20,
+            "name": "actRound",
+            "qualified_name": "actRound",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Execute a single round of game logic by applying the given action to the current state according to the game's rules, using the provided random number generator when nondeterministic outcomes are required. The function runs asynchronously and encapsulates any state updates, side effects, or validation that the engine performs for that round.\n",
+              "returns_summary": null
+            },
+            "signature": "async def actRound(game, state, action, rng):"
+          }
+        ],
+        "language": "javascript",
+        "overview": {
+          "key_responsibilities": [
+            "Import engine implementations for different game categories (slots, cards, dice, arcade) and make them available in a single module scope.",
+            "Expose the ENGINES constant as the registry mapping engine names to their implementations.",
+            "Provide the INTERACTIVE set which enumerates engine names that require interactive play flows.",
+            "Offer two asynchronous functions, startRound and actRound, that serve as the entry points for starting a round and performing actions within a round."
+          ],
+          "notable_patterns": [
+            "Uses an explicit registry (ENGINES) to map engine names to implementations.",
+            "Defines an INTERACTIVE Set to mark engines that need interactive behaviour.",
+            "Implements asynchronous operations via async functions (startRound and actRound).",
+            "Groups imports by game categories (slots, cards, dice, arcade) for organization."
+          ],
+          "summary": "This module aggregates and exposes a collection of game engine implementations and provides two asynchronous entry points for driving game rounds. The top of the file imports several engine factories or handlers grouped by category (slots, cards, dice, and arcade), then consolidates them into an ENGINES object and an INTERACTIVE set that marks engines which require interactive play. The module-level async functions startRound and actRound implement the runtime operations used to begin and act within a game round, respectively.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 929,
+        "tokens_output": 712
+      },
+      "extraction_quality": "structural",
+      "generated_at": "2026-12-07T16:23:28Z",
+      "model": "gpt-5-mini",
+      "source_sha": "8fca1c29ce95eb5c145c92d0f2b6844ae9f2dec6"
+    },
+    "lib/engines/slots.js": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "structural",
+        "file_path": "lib/engines/slots.js",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 32,
+            "line_start": 11,
+            "name": "slotLineEV",
+            "qualified_name": "slotLineEV",
+            "response": {
+              "parameters_summary": "pay is the paytable or payout rules used to value symbol combinations; strips are the arrays representing the symbol sequences on each reel; wild specifies which symbol(s) act as wilds and how they behave; lineRows is the list of row indices (one per reel) that define the payline across the reels.",
+              "purpose": "Computes the expected value (EV) or payout metrics for a single slot machine payline given the paytable, reel strips, wild symbol definitions, and the set of row indices that make up the line. It evaluates combinations along the specified line to determine their contribution to the line's overall expectation.\n",
+              "returns_summary": "Returns a numeric expected value (or equivalent payout summary) for the provided payline configuration."
+            },
+            "signature": "def slotLineEV(pay, strips, wild, lineRows):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 39,
+            "line_start": 34,
+            "name": "slotRTP",
+            "qualified_name": "slotRTP",
+            "response": {
+              "parameters_summary": "params is an input object containing the slot configuration and/or runtime data used to compute RTP (exact fields are determined by the implementation).",
+              "purpose": "Calculates the Return-To-Player (RTP) metric for a slot engine given the provided input parameters. It evaluates the slot configuration or state described by the params object and produces the RTP value for that setup.\n",
+              "returns_summary": "Returns the computed RTP value (a numeric representation of the slot's return-to-player)."
+            },
+            "signature": "def slotRTP(params):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 47,
+            "line_start": 42,
+            "name": "normaliseSlotPay",
+            "qualified_name": "normaliseSlotPay",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Adjusts the slot game pay configuration so that the effective return-to-player matches a desired target. It normalises the payout values (or paytable) in the provided parameters to align the game's RTP to targetRTP.\n",
+              "returns_summary": "Returns the adjusted parameters or pay configuration with normalised payout values such that the computed RTP matches the given targetRTP."
+            },
+            "signature": "def normaliseSlotPay(params, targetRTP):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 49,
+            "line_start": 49,
+            "name": "sym",
+            "qualified_name": "sym",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Create and return a slot symbol descriptor using the provided key, emoji, and name. It packages those inputs into the symbol representation used by the slots engine.\n",
+              "returns_summary": "Returns an object (symbol descriptor) that includes the given key (k), emoji, and name to represent a slot symbol."
+            },
+            "signature": "def sym(k, emoji, name):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 65,
+            "line_start": 60,
+            "name": "grid",
+            "qualified_name": "grid",
+            "response": {
+              "parameters_summary": "st is the current slot state or context object that the grid should be derived from; r is an auxiliary parameter (for example a row/reel index, count, or configuration) that influences how the grid is built.",
+              "purpose": "Compute and return a grid used by the slots engine based on the provided inputs. The function takes the current slot state and an auxiliary value and produces the grid representation the engine needs.\n",
+              "returns_summary": "Returns the constructed grid representation (typically an array or object describing the slot cells) used by the calling code."
+            },
+            "signature": "def grid(st, r):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 70,
+            "line_start": 70,
+            "name": "seq",
+            "qualified_name": "seq",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Processes or generates a sequence-related value using the provided row and r inputs; intended for use within the slots engine logic. It applies whatever sequence computation or transformation is appropriate for a given row context and the accompanying r parameter.\n",
+              "returns_summary": null
+            },
+            "signature": "def seq(row, r):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 123,
+            "line_start": 109,
+            "name": "rouletteWins",
+            "qualified_name": "rouletteWins",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Calculates the winnings from a roulette-style bet based on the outcome index n and the bet details provided in bet. It determines how much is won (or lost) for that specific spin and bet configuration.\n",
+              "returns_summary": null
+            },
+            "signature": "def rouletteWins(n, bet):"
+          }
+        ],
+        "language": "javascript",
+        "overview": {
+          "key_responsibilities": [
+            "Calculate single-line expected value and overall RTP for slot machines using slotLineEV and slotRTP.",
+            "Normalise slot pay definitions into a consistent format with normaliseSlotPay.",
+            "Create and manipulate slot symbols, sequences and grids with sym, seq, and grid utilities.",
+            "Provide roulette wheel orders and helpers (WHEEL_EURO, WHEEL_AMERICAN, colorOf, roulette) and evaluate wins with rouletteWins.",
+            "Expose constant slot configuration data via the slots object for use by the engine functions."
+          ],
+          "notable_patterns": [
+            "Module-level pure functions that operate on numeric and data inputs (no classes).",
+            "A small set of exported constants representing configuration data (wheel orders, slots).",
+            "Use of a shared numeric rounding helper (round6) for stable numeric results."
+          ],
+          "summary": "This module provides utility routines and constant data for slot and roulette game engines. It exposes a collection of functions for computing expected values and return-to-player metrics for slot configurations (slotLineEV, slotRTP), for normalising paytables or pay values (normaliseSlotPay), and for constructing or interpreting slot symbol arrangements and grids (sym, grid, seq). It also contains roulette-specific utilities and data: two wheel orders for European and American roulette (WHEEL_EURO, WHEEL_AMERICAN), a colorOf helper to determine pocket colour, a roulette object, and a rouletteWins function to evaluate roulette outcomes. A small numeric helper (round6) is imported and used for deterministic rounding of computed results.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 1915,
+        "tokens_output": 1980
+      },
+      "extraction_quality": "structural",
+      "generated_at": "2026-12-07T16:23:48Z",
+      "model": "gpt-5-mini",
+      "source_sha": "80a37fd11e72d343ea8bd5df7b00be643072a90a"
+    },
+    "lib/public.js": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "structural",
+        "file_path": "lib/public.js",
+        "functions": [
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 30,
+            "line_start": 4,
+            "name": "publicGame",
+            "qualified_name": "publicGame",
+            "response": {
+              "parameters_summary": "g is the full/internal game state object passed into the function; the function reads this object and derives the public-facing view from it.",
+              "purpose": "Creates and returns a public-safe representation of a game state. It takes the internal/full game object and produces a version suitable for exposing to clients or other players by removing or hiding private or sensitive details.\n",
+              "returns_summary": "Returns a sanitized game object that mirrors the original state but with private fields removed or obfuscated so it is safe to share publicly."
+            },
+            "signature": "def publicGame(g):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 75,
+            "line_start": 33,
+            "name": "sanitiseOpts",
+            "qualified_name": "sanitiseOpts",
+            "response": {
+              "parameters_summary": "g is a context/configuration object used during sanitisation; opts is an optional options object (defaulting to an empty object) whose fields will be validated and normalized.",
+              "purpose": "Take an options object and normalize or validate its properties so they are safe and in the expected form for downstream code. The function accepts a context or configuration object g and an optional opts object, applying sanitisation routines (including an inner helper num) to produce a cleaned options set.\n",
+              "returns_summary": "Returns the sanitized/normalized options object suitable for use by the rest of the module."
+            },
+            "signature": "def sanitiseOpts(g, opts={}):"
+          },
+          {
+            "class_name": null,
+            "is_abstract": false,
+            "is_async": false,
+            "is_classmethod": false,
+            "is_method": false,
+            "is_property": false,
+            "is_staticmethod": false,
+            "line_end": 35,
+            "line_start": 35,
+            "name": "num",
+            "qualified_name": "num",
+            "response": {
+              "parameters_summary": null,
+              "purpose": "Coerce or convert the input v to a numeric value and ensure it lies within the bounds given by lo and hi, returning a value constrained to that interval. In other words, it produces a number based on v that does not fall below lo or above hi.\n",
+              "returns_summary": "Returns the numeric result (v coerced to a number and clamped to the inclusive range [lo, hi])."
+            },
+            "signature": "def num(v, lo, hi):"
+          }
+        ],
+        "language": "javascript",
+        "overview": {
+          "key_responsibilities": [
+            "Provide a public-facing representation of a game via the publicGame function.",
+            "Cleanse or normalise option objects via the sanitiseOpts function.",
+            "Offer small, reusable utilities at module level for other parts of the codebase to import and call.",
+            "Separate concerns between preparing public data and sanitising input/options."
+          ],
+          "notable_patterns": [
+            "Defines module-level utility functions (no classes or methods).",
+            "Uses camelCase naming for exported functions."
+          ],
+          "summary": "This module exposes two module-level utility functions related to preparing game-related data for public use. It provides a function named publicGame, which is intended to produce a public-facing representation of a game, and sanitiseOpts, which is intended to clean or normalise options before they are used or returned. The file groups these small, focused helpers together so other parts of the codebase can convert internal game state and option objects into a safe or consistent form for external consumption.\n\nBoth functions are exported at module level rather than as methods of a class, making them straightforward utilities to import and call from other modules. Their names indicate one is focused on producing a public view of a game and the other on sanitising configuration or option objects, keeping responsibilities separated between representation and input sanitisation.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 883,
+        "tokens_output": 1095
+      },
+      "extraction_quality": "structural",
+      "generated_at": "2026-12-07T16:23:32Z",
+      "model": "gpt-5-mini",
+      "source_sha": "9dc996faf349a80286b18cc048e3cb1274575e02"
+    }
+  },
+  "schema_version": "1.0.0"
+}
