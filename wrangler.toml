@@ -9,5 +9,11 @@ binding = "DB"
 database_name = "rahal-games"
 database_id = "9cfa30c0-09f8-4296-9210-8619e24912b7"
 
+# The previous version of this Worker carried a Durable Object class named
+# "Game". fx11 keeps all state in D1, so that class is retired here.
+[[migrations]]
+tag = "v2"
+deleted_classes = ["Game"]
+
 [observability]
 enabled = true
