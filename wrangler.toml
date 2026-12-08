@@ -9,10 +9,10 @@ binding = "DB"
 database_name = "rahal-games"
 database_id = "9cfa30c0-09f8-4296-9210-8619e24912b7"
 
-[[durable_objects.bindings]]
-name = "GAME"
-class_name = "Game"
-
+# The previous version of this Worker carried a Durable Object class named
+# "Game". fx11 keeps all state in D1, so v2 retires it. The binding that used
+# to reference it is deliberately absent: the API rejects a delete-class
+# migration that still has a binding pointing at the class.
 [[migrations]]
 tag = "v1"
 new_classes = ["Game"]
